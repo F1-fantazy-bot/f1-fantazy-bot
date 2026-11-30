@@ -2,14 +2,19 @@ const { recommendBotTeam, TeamRecommendationError } = require('../src/services/b
 
 module.exports = async function (context, req) {
   const account = process.env.F1_TEAM_ACCOUNT_FINGERPRINT;
-  const teamNo = Number(process.env.F1_MANAGED_TEAM_NUMBER);
-  if (!/^[a-f0-9]{64}$/.test(account || '') || ![1, 2, 3].includes(teamNo)) {
+  if (!/^[a-f0-9]{64}$/.test(account || '')) {
     context.res = { status: 503, body: { error: 'team_recommendation_disabled' } };
 
     return;
   }
-  if (req.body?.account !== account || req.body.teamNo !== teamNo) {
+  if (req.body?.account !== account) {
     context.res = { status: 403, body: { error: 'team_not_allowed' } };
+
+    return;
+  }
+
+  if (![1, 2, 3].includes(req.body.teamNo)) {
+    context.res = { status: 400, body: { error: 'invalid_team_number' } };
 
     return;
   }

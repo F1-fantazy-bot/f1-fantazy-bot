@@ -136,16 +136,15 @@ live team verification, submission, and read-back. The Function has no
 Fantasy session or write capability.
 
 - Set `F1_TEAM_ACCOUNT_FINGERPRINT` (SHA-256 hex digest of the bot's verified
-  Fantasy `SocialId`) and `F1_MANAGED_TEAM_NUMBER` (1–3) in the Telegram Function
-  slot that serves the runner. The request includes both fields. The handler
-  checks them against the configured account and team before loading data.
-  Missing configuration disables this endpoint.
+  Fantasy `SocialId`) in the Telegram Function slot that serves the runner.
+  The request's account must match it. The runner supplies integer `teamNo`
+  (1–3) in the request. A missing account configuration disables the endpoint.
 - The Azure HTTP trigger uses function-key authorization. Provision a
   function-specific key for this route, store it as
   `f1-team-recommendation-function-key` in Key Vault, and give it only to the
   API-data runner as `F1_TEAM_RECOMMENDATION_KEY`. The runner sends it over HTTPS
   in `x-functions-key`. Key authorization grants access to callers holding an
-  accepted key. The account fingerprint and team number scope the request data.
+  accepted key. The configured fingerprint scopes the request to the bot account.
 - The runner sends season, round, lock timestamp, verified current roster,
   original race-start roster, budget, and total free-transfer allowance.
   The Function checks the shared calendar, prices, and simulation for that
