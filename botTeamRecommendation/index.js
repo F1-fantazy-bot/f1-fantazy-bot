@@ -1,6 +1,14 @@
 const { recommendBotTeam, TeamRecommendationError } = require('../src/services/botTeamRecommendationService');
+const { authorizeTeamRunner } = require('./authorizeTeamRunner');
 
 module.exports = async function (context, req) {
+  const authError = await authorizeTeamRunner(req.headers?.authorization);
+  if (authError) {
+    context.res = authError;
+
+    return;
+  }
+
   const account = process.env.F1_TEAM_ACCOUNT_FINGERPRINT;
   if (!/^[a-f0-9]{64}$/.test(account || '')) {
     context.res = { status: 503, body: { error: 'team_recommendation_disabled' } };

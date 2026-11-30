@@ -139,12 +139,15 @@ Fantasy session or write capability.
   Fantasy `SocialId`) in the Telegram Function slot that serves the runner.
   The request's account must match it. The runner supplies integer `teamNo`
   (1–3) in the request. A missing account configuration disables the endpoint.
-- The Azure HTTP trigger uses function-key authorization. Provision a
-  function-specific key for this route, store it as
-  `f1-team-recommendation-function-key` in Key Vault, and give it only to the
-  API-data runner as `F1_TEAM_RECOMMENDATION_KEY`. The runner sends it over HTTPS
-  in `x-functions-key`. Key authorization grants access to callers holding an
-  accepted key. The configured fingerprint scopes the request to the bot account.
+- The route authenticates the API-data ACI runner's Microsoft Entra access token
+  before reading the request body. Configure `F1_TEAM_RECOMMENDATION_TENANT_ID`,
+  `F1_TEAM_RECOMMENDATION_API_CLIENT_ID` (the API app registration's application
+  ID), and `F1_TEAM_RECOMMENDATION_RUNNER_PRINCIPAL_ID` (the ACI managed identity's
+  principal/object ID). The API registration must issue v2 access tokens with
+  the `idtyp` optional claim. The handler checks the signature, issuer,
+  audience, validity period, tenant, app-only claim, and allowed principal.
+  Missing identity settings disable the endpoint. Setup commands live in
+  API-data's `infra/team-management/README.md`.
 - The runner sends season, round, lock timestamp, verified current roster,
   original race-start roster, budget, and total free-transfer allowance.
   The Function checks the shared calendar, prices, and simulation for that

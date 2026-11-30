@@ -2,8 +2,10 @@ jest.mock('../src/services/botTeamRecommendationService', () => ({
   recommendBotTeam: jest.fn(),
   TeamRecommendationError: class extends Error {},
 }));
+jest.mock('./authorizeTeamRunner', () => ({ authorizeTeamRunner: jest.fn() }));
 
 const handler = require('./index');
+const { authorizeTeamRunner } = require('./authorizeTeamRunner');
 const { recommendBotTeam } = require('../src/services/botTeamRecommendationService');
 const { bindings } = require('./function.json');
 
@@ -13,14 +15,27 @@ const originalEnv = process.env;
 beforeEach(() => {
   process.env = { ...originalEnv, F1_TEAM_ACCOUNT_FINGERPRINT: account };
   recommendBotTeam.mockReset();
+  authorizeTeamRunner.mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => {
   process.env = originalEnv;
 });
 
-test('uses Azure function-key authentication for POST', () => {
-  expect(bindings[0]).toMatchObject({ authLevel: 'function', methods: ['post'] });
+test('uses handler-level bearer authentication for POST', () => {
+  expect(bindings[0]).toMatchObject({ authLevel: 'anonymous', methods: ['post'] });
+});
+
+test('rejects a failed identity check before processing the body', async () => {
+  const context = {};
+  const rejection = { status: 401, body: { error: 'invalid_team_runner_token' } };
+  authorizeTeamRunner.mockResolvedValue(rejection);
+
+  await handler(context, { headers: { authorization: 'Bearer invalid' },
+    body: { account, teamNo: 1 } });
+  expect(authorizeTeamRunner).toHaveBeenCalledWith('Bearer invalid');
+  expect(context.res).toEqual(rejection);
+  expect(recommendBotTeam).not.toHaveBeenCalled();
 });
 
 test('rejects other accounts before loading inputs', async () => {
