@@ -64,7 +64,7 @@ jobs:
       - name: Strip non-agent paths from the package
         shell: bash
         run: |
-          rm -rf telegramWebhook/ web/ infra/ scripts/ docs/ .github/ coverage/ .husky/ .vscode/
+          rm -rf telegramWebhook/ botTeamRecommendation/ web/ infra/ scripts/ docs/ .github/ coverage/ .husky/ .vscode/
           rm -f AGENTS.md readme.md jest.config.js eslint.config.mjs .eslintignore .prettierrc local.settings.json
           cp .funcignore.agent .funcignore
           test -f agentWebhook/function.json

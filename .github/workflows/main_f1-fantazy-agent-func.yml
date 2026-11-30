@@ -76,7 +76,7 @@ jobs:
           # Keep .funcignore.agent in lockstep with this list — it documents
           # the same exclusions for human readers. The authoritative removal
           # is the rm -rf below.
-          rm -rf telegramWebhook/ web/ infra/ scripts/ docs/ .github/ coverage/ .husky/ .vscode/
+          rm -rf telegramWebhook/ botTeamRecommendation/ web/ infra/ scripts/ docs/ .github/ coverage/ .husky/ .vscode/
           rm -f AGENTS.md readme.md jest.config.js eslint.config.mjs .eslintignore .prettierrc local.settings.json
           # Replace the default .funcignore (which still references the old layout) with the agent variant.
           cp .funcignore.agent .funcignore
