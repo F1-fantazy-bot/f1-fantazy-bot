@@ -26,6 +26,7 @@ exports.calculateBestTeams = function (
   //   rankBy: null | 'points' | 'budget_adjusted'.
   //     null preserves legacy ranking (`ranking_score`, then `projected_points`).
   //   resultCount: number — defaults to BEST_TEAMS_RESULT_COUNT.
+  //   transferBaseline: previous locked roster when ranking cumulative transfers.
   // When `options` is omitted/empty, behaviour matches the legacy 4-arg call
   // byte-for-byte (the Telegram bot relies on this).
   const {
@@ -35,6 +36,7 @@ exports.calculateBestTeams = function (
     mustExcludeConstructors = [],
     rankBy = null,
     resultCount = BEST_TEAMS_RESULT_COUNT,
+    transferBaseline,
   } = options;
   // Data for drivers
   const drivers_dict = cachedJsonData.Drivers;
@@ -96,9 +98,9 @@ exports.calculateBestTeams = function (
 
   const teams = [];
 
-  // Convert current team arrays to Sets for efficient membership tests
-  const currentDriversSet = new Set(current_team.drivers);
-  const currentConstructorsSet = new Set(current_team.constructors);
+  // A verified race-start baseline makes transfer penalties cumulative.
+  const currentDriversSet = new Set(transferBaseline?.drivers ?? current_team.drivers);
+  const currentConstructorsSet = new Set(transferBaseline?.constructors ?? current_team.constructors);
   const currentTeamPriceChange =
     current_team.drivers.reduce(
       (sum, dr) => sum + drivers_dict[dr].expectedPriceChange,

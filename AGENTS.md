@@ -126,6 +126,37 @@ For the two team-list tools, `ensureCurrentUserIdentity(chatId)` also retries un
 - ARM templates: `infra/agent-func/azuredeploy.json` (Function App) + `infra/agent-web/azuredeploy.json` (prod SWA) + `infra/agent-web-test/azuredeploy.json` (test SWA). Parameter files alongside each. Run `npm run deploy:agent-func` / `deploy:agent-web` / `deploy:agent-web-test` to apply locally; the `deploy-infra-agent-func.yml` / `deploy-infra-agent-web.yml` / `deploy-infra-agent-web-test.yml` workflows do the same on push to `main` when those paths change.
 - CORS is handled in `agentWebhook/index.js` (via `src/agent/corsAllowList.js`), not by Azure's `siteConfig.cors` layer, because SWA preview environments need regex matching that the Azure layer doesn't support. Env vars: `AGENT_CORS_ALLOWED_ORIGINS` (comma-separated exact origins) + `AGENT_CORS_PREVIEW_ORIGIN_PATTERN` (regex). When both are unset (local dev), the matcher returns `*` for back-compat. See `readme.md` → "Deploying the agent" for the one-time bootstrap checklist.
 
+
+### Bot-account Fantasy recommendation endpoint
+
+`POST /api/botTeamRecommendation` is a calculation-only Function in the
+Telegram Function App (`f1-fantazy-bot-func`). The agent Function deployment
+excludes it. The API-data ACI runner owns Playwright, Fantasy credentials,
+live team verification, submission, and read-back. The Function has no
+Fantasy session or write capability.
+
+- Set `F1_TEAM_ACCOUNT_FINGERPRINT` (SHA-256 hex digest of the bot's verified
+  Fantasy `SocialId`) in the Telegram Function slot that serves the runner.
+  The request's account must match it. The runner supplies integer `teamNo`
+  (1–3) in the request. A missing account configuration disables the endpoint.
+- The route authenticates the API-data ACI runner's Microsoft Entra access token
+  before reading the request body. Configure `F1_TEAM_RECOMMENDATION_TENANT_ID`,
+  `F1_TEAM_RECOMMENDATION_API_CLIENT_ID` (the API app registration's application
+  ID), and `F1_TEAM_RECOMMENDATION_RUNNER_PRINCIPAL_ID` (the ACI managed identity's
+  principal/object ID). The API registration must issue v2 access tokens with
+  the `idtyp` optional claim. The handler checks the signature, issuer,
+  audience, validity period, tenant, app-only claim, and allowed principal.
+  Missing identity settings disable the endpoint. Setup commands live in
+  API-data's `infra/team-management/README.md`.
+- The runner sends season, round, lock timestamp, verified current roster,
+  original race-start roster, budget, and total free-transfer allowance.
+  The Function checks the shared calendar, prices, and simulation for that
+  race. A live calculation requires a projection updated since FP1. The
+  calculator's optional `transferBaseline` uses the original roster for
+  cumulative changes and penalties. The current roster supplies owned-player
+  and budget context. The runner uses the current roster to determine the
+  remaining swaps and checks the confirmation before saving.
+
 ---
 
 ## Adding a New Command

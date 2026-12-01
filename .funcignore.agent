@@ -16,6 +16,7 @@
 
 # The OTHER function — must NOT ship with the agent app.
 telegramWebhook/
+botTeamRecommendation/
 
 # Web frontend — deployed separately to Azure Static Web Apps.
 web/
