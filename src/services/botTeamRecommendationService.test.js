@@ -30,7 +30,7 @@ const fixture = () => {
   const current = { drivers: ['1', '2', '3', '4', '5'], constructors: ['21', '22'], boost: '5' };
 
   return { input: { season: 2026, round: 23, lockAt, budget: 100, transferAllowance: 0,
-    current, previous: current }, deps, projection, priceData };
+    current, previous: current }, deps, projection, priceData, race };
 };
 
 test('uses Best Teams with the previous-lock baseline and keeps a net-beneficial penalty', async () => {
@@ -58,4 +58,19 @@ test('pre-weekend projections may preview but cannot authorize a live save', asy
   projection.SimulationLastUpdate = '2026-12-01T12:00:00Z';
   await expect(recommendBotTeam(input, deps)).rejects.toMatchObject({ code: 'simulation_not_current' });
   await expect(recommendBotTeam({ ...input, preview: true }, deps)).resolves.toMatchObject({ preview: true });
+});
+
+test('uses the earliest qualifying lock on sprint weekends', async () => {
+  const { input, deps, projection, race } = fixture();
+  race.Sprint = { date: '2026-12-05', time: '10:00:00Z' };
+  race.SprintQualifying = { date: '2026-12-04', time: '14:00:00Z' };
+  projection.SimulationLastUpdate = '2026-12-04T12:00:00Z';
+  deps.clock = () => Date.parse('2026-12-04T13:50:00Z');
+  const sprintLock = '2026-12-04T14:00:00.000Z';
+  await expect(recommendBotTeam({ ...input, lockAt: sprintLock }, deps)).resolves.toMatchObject({ lockAt: sprintLock });
+  await expect(recommendBotTeam({ ...input, lockAt: '2026-12-05T10:00:00.000Z' }, deps))
+    .rejects.toMatchObject({ code: 'race_or_deadline_mismatch' });
+  delete race.SprintQualifying;
+  await expect(recommendBotTeam({ ...input, lockAt: sprintLock }, deps))
+    .rejects.toMatchObject({ code: 'race_or_deadline_mismatch' });
 });
