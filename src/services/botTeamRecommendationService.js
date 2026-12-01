@@ -68,10 +68,8 @@ async function recommendBotTeam(input, {
   const table = schedule?.MRData?.RaceTable;
   const race = table?.Races?.find((entry) => Number(entry.round) === round);
   const now = clock();
-  const sprintQualifying = race?.SprintQualifying ?? race?.SprintShootout;
-  const sprint = Boolean(race?.Sprint || sprintQualifying);
-  const qualifying = sessionStart(race?.Qualifying);
-  const lock = sprint ? Math.min(qualifying, sessionStart(sprintQualifying)) : qualifying;
+  const sprint = Boolean(race?.Sprint || race?.SprintQualifying || race?.SprintShootout);
+  const lock = sessionStart(sprint ? race.Sprint : race?.Qualifying);
   requireData(race && Number(table.season) === season && Number(priceData?.matchdayId) === round &&
     lock > now && new Date(lock).toISOString() === lockAt, 'race_or_deadline_mismatch');
   assertSimulation(projection, race, now, preview);

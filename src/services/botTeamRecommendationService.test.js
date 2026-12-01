@@ -60,17 +60,17 @@ test('pre-weekend projections may preview but cannot authorize a live save', asy
   await expect(recommendBotTeam({ ...input, preview: true }, deps)).resolves.toMatchObject({ preview: true });
 });
 
-test('uses the earliest qualifying lock on sprint weekends', async () => {
+test('uses Sprint start as the lock on sprint weekends', async () => {
   const { input, deps, projection, race } = fixture();
   race.Sprint = { date: '2026-12-05', time: '10:00:00Z' };
   race.SprintQualifying = { date: '2026-12-04', time: '14:00:00Z' };
   projection.SimulationLastUpdate = '2026-12-04T12:00:00Z';
   deps.clock = () => Date.parse('2026-12-04T13:50:00Z');
-  const sprintLock = '2026-12-04T14:00:00.000Z';
+  const sprintLock = '2026-12-05T10:00:00.000Z';
   await expect(recommendBotTeam({ ...input, lockAt: sprintLock }, deps)).resolves.toMatchObject({ lockAt: sprintLock });
-  await expect(recommendBotTeam({ ...input, lockAt: '2026-12-05T10:00:00.000Z' }, deps))
+  await expect(recommendBotTeam({ ...input, lockAt: '2026-12-04T14:00:00.000Z' }, deps))
     .rejects.toMatchObject({ code: 'race_or_deadline_mismatch' });
-  delete race.SprintQualifying;
+  delete race.Sprint;
   await expect(recommendBotTeam({ ...input, lockAt: sprintLock }, deps))
     .rejects.toMatchObject({ code: 'race_or_deadline_mismatch' });
 });
